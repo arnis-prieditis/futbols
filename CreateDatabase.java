@@ -14,17 +14,16 @@ public class CreateDatabase
 
     final static String CREATE_KOMANDA_TABLE = 
         "CREATE TABLE Komandas " +
-        "(id INT AUTO_INCREMENT PRIMARY KEY, " +
-        " nosaukums NVARCHAR(255))";
+        "(nosaukums NVARCHAR(255) PRIMARY KEY)";
     final static String CREATE_SPELETAJS_TABLE = 
         "CREATE TABLE Speletaji " +
-        "(id INT AUTO_INCREMENT PRIMARY KEY, " +
-        " vards NVARCHAR(255), " +
+        "(vards NVARCHAR(255), " +
         " uzvards NVARCHAR(255), " +
         " numurs INT, " +
-        " komanda_id INT, " +
+        " komanda NVARCHAR(255), " +
         " loma CHAR(1), " +
-        " FOREIGN KEY (komanda_id) REFERENCES Komandas(id))";
+        " FOREIGN KEY (komanda) REFERENCES Komandas(nosaukums), " +
+        " CONSTRAINT Speletajs_PK PRIMARY KEY (komanda, numurs))";
     final static String CREATE_TIESNESIS_TABLE = 
         "CREATE TABLE Tiesnesi " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
@@ -35,13 +34,13 @@ public class CreateDatabase
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " datums DATE, " +
         " vieta NVARCHAR(255), " +
-        " komanda1_id INT, " +
-        " komanda2_id INT, " +
+        " komanda1 NVARCHAR(255), " +
+        " komanda2 NVARCHAR(255), " +
         " vadosais_tiesnesis_id INT, " +
         " linijtiesnesis1_id INT, " +
         " linijtiesnesis2_id INT, " +
-        " FOREIGN KEY (komanda1_id) REFERENCES Komandas(id), " +
-        " FOREIGN KEY (komanda2_id) REFERENCES Komandas(id), " +
+        " FOREIGN KEY (komanda1) REFERENCES Komandas(nosaukums), " +
+        " FOREIGN KEY (komanda2) REFERENCES Komandas(nosaukums), " +
         " FOREIGN KEY (vadosais_tiesnesis_id) REFERENCES Tiesnesi(id), " +
         " FOREIGN KEY (linijtiesnesis1_id) REFERENCES Tiesnesi(id), " +
         " FOREIGN KEY (linijtiesnesis2_id) REFERENCES Tiesnesi(id))";
@@ -49,50 +48,57 @@ public class CreateDatabase
         "CREATE TABLE Varti " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " spele_id INT, " +
-        " speletajs_id INT, " +
+        " komanda NVARCHAR(255), " +
+        " speletajs_nr INT, " +
         " laiks INT, " +
         " veids CHAR(1), " +
         " FOREIGN KEY (spele_id) REFERENCES Speles(id), " +
-        " FOREIGN KEY (speletajs_id) REFERENCES Speletaji(id))";
+        " FOREIGN KEY (komanda, speletajs_nr) REFERENCES Speletaji(komanda, numurs))";
     final static String CREATE_PIESPELES_TABLE =
         "CREATE TABLE Piespeles " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " varti_id INT, " +
-        " speletajs_id INT, " +
+        " komanda NVARCHAR(255), " +
+        " speletajs_nr INT, " +
         " FOREIGN KEY (varti_id) REFERENCES Varti(id), " +
-        " FOREIGN KEY (speletajs_id) REFERENCES Speletaji(id))";
+        " FOREIGN KEY (komanda, speletajs_nr) REFERENCES Speletaji(komanda, numurs))";
     final static String CREATE_SODI_TABLE =
         "CREATE TABLE Sodi " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " spele_id INT, " +
-        " speletajs_id INT, " +
+        " komanda NVARCHAR(255), " +
+        " speletajs_nr INT, " +
         " laiks INT, " +
         " FOREIGN KEY (spele_id) REFERENCES Speles(id), " +
-        " FOREIGN KEY (speletajs_id) REFERENCES Speletaji(id))";
+        " FOREIGN KEY (komanda, speletajs_nr) REFERENCES Speletaji(komanda, numurs))";
     final static String CREATE_MAINAS_TABLE =
         "CREATE TABLE Mainas " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " spele_id INT, " +
+        " komanda NVARCHAR(255), " +
         " laiks INT, " +
         " speletajs_uziet INT, " +
         " speletajs_noiet INT, " +
         " FOREIGN KEY (spele_id) REFERENCES Speles(id), " +
-        " FOREIGN KEY (speletajs_uziet) REFERENCES Speletaji(id), " +
-        " FOREIGN KEY (speletajs_noiet) REFERENCES Speletaji(id))";
+        " FOREIGN KEY (komanda, speletajs_uziet) REFERENCES Speletaji(komanda, numurs), " +
+        " FOREIGN KEY (komanda, speletajs_noiet) REFERENCES Speletaji(komanda, numurs)," +
+        " FOREIGN KEY (komanda) REFERENCES Komandas(nosaukums))";
     final static String CREATE_PIETEIKTIE_SPELETAJI_TABLE =
         "CREATE TABLE Pieteiktie_Speletaji " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " spele_id INT, " +
-        " speletajs_id INT, " +
+        " komanda NVARCHAR(255), " +
+        " speletajs_nr INT, " +
         " FOREIGN KEY (spele_id) REFERENCES Speles(id), " +
-        " FOREIGN KEY (speletajs_id) REFERENCES Speletaji(id))";
+        " FOREIGN KEY (komanda, speletajs_nr) REFERENCES Speletaji(komanda, numurs))";
     final static String CREATE_PAMATSASTAVS_TABLE =
         "CREATE TABLE Pamatsastavs " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " spele_id INT, " +
-        " speletajs_id INT, " +
+        " komanda NVARCHAR(255), " +
+        " speletajs_nr INT, " +
         " FOREIGN KEY (spele_id) REFERENCES Speles(id), " +
-        " FOREIGN KEY (speletajs_id) REFERENCES Speletaji(id))";
+        " FOREIGN KEY (komanda, speletajs_nr) REFERENCES Speletaji(komanda, numurs))";
     
     public static void initDatabase()
     {
