@@ -1,5 +1,8 @@
+package futbols;
+
 import java.sql.Connection;
 import java.sql.Statement;
+import java.sql.PreparedStatement;
 import java.sql.DriverManager;
 // import java.sql.ResultSet;
 // import java.sql.ResultSetMetaData;
@@ -7,6 +10,7 @@ import java.sql.SQLException;
 
 public class CreateDatabase 
 {
+    final static String DATABASE_URL = "jdbc:mysql://localhost/";
 
     final static String CREATE_KOMANDA_TABLE = 
         "CREATE TABLE Komandas " +
@@ -89,10 +93,9 @@ public class CreateDatabase
         " speletajs_id INT, " +
         " FOREIGN KEY (spele_id) REFERENCES Speles(id), " +
         " FOREIGN KEY (speletajs_id) REFERENCES Speletaji(id))";
-
-    public static void main(String args[])
+    
+    public static void initDatabase()
     {
-        final String DATABASE_URL = "jdbc:mysql://localhost/";
         try (
             Connection connection = DriverManager.getConnection(DATABASE_URL, "arnis", "arnis");
             Statement statement = connection.createStatement()
@@ -118,6 +121,204 @@ public class CreateDatabase
         catch (SQLException sqlException)                                
         {                                                                  
             sqlException.printStackTrace();
-        }                                                   
+        }  
+    }
+
+    public static void insertKomanda(String nosaukums)
+    {
+        String insertKomandaSQL = "INSERT INTO Komandas (nosaukums) VALUES (?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertKomandaSQL)
+        )
+        {
+            statement.setString(1, nosaukums);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertSpeletajs(String vards, String uzvards, int numurs, int komanda_id, char loma)
+    {
+        String insertSpeletajsSQL = "INSERT INTO Speletaji (vards, uzvards, numurs, komanda_id, loma) VALUES (?, ?, ?, ?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertSpeletajsSQL)
+        )
+        {
+            statement.setString(1, vards);
+            statement.setString(2, uzvards);
+            statement.setInt(3, numurs);
+            statement.setInt(4, komanda_id);
+            statement.setString(5, String.valueOf(loma));
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertTiesnesis(String vards, String uzvards)
+    {
+        String insertTiesnesisSQL = "INSERT INTO Tiesnesi (vards, uzvards) VALUES (?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertTiesnesisSQL)
+        )
+        {
+            statement.setString(1, vards);
+            statement.setString(2, uzvards);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertSpele(String datums, String vieta, int komanda1_id, int komanda2_id, int vadosais_tiesnesis_id, int linijtiesnesis1_id, int linijtiesnesis2_id)
+    {
+        String insertSpeleSQL = "INSERT INTO Speles (datums, vieta, komanda1_id, komanda2_id, vadosais_tiesnesis_id, linijtiesnesis1_id, linijtiesnesis2_id) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertSpeleSQL)
+        )
+        {
+            statement.setString(1, datums);
+            statement.setString(2, vieta);
+            statement.setInt(3, komanda1_id);
+            statement.setInt(4, komanda2_id);
+            statement.setInt(5, vadosais_tiesnesis_id);
+            statement.setInt(6, linijtiesnesis1_id);
+            statement.setInt(7, linijtiesnesis2_id);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertVarti(int spele_id, int speletajs_id, int laiks, char veids)
+    {
+        String insertVartiSQL = "INSERT INTO Varti (spele_id, speletajs_id, laiks, veids) VALUES (?, ?, ?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertVartiSQL)
+        )
+        {
+            statement.setInt(1, spele_id);
+            statement.setInt(2, speletajs_id);
+            statement.setInt(3, laiks);
+            statement.setString(4, String.valueOf(veids));
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertPiespele(int varti_id, int speletajs_id)
+    {
+        String insertPiespeleSQL = "INSERT INTO Piespeles (varti_id, speletajs_id) VALUES (?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertPiespeleSQL)
+        )
+        {
+            statement.setInt(1, varti_id);
+            statement.setInt(2, speletajs_id);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertMainas(int spele_id, int laiks, int speletajs_uziet, int speletajs_noiet)
+    {
+        String insertMainasSQL = "INSERT INTO Mainas (spele_id, laiks, speletajs_uziet, speletajs_noiet) VALUES (?, ?, ?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertMainasSQL)
+        )
+        {
+            statement.setInt(1, spele_id);
+            statement.setInt(2, laiks);
+            statement.setInt(3, speletajs_uziet);
+            statement.setInt(4, speletajs_noiet);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertSods(int spele_id, int speletajs_id, int laiks)
+    {
+        String insertSodsSQL = "INSERT INTO Sodi (spele_id, speletajs_id, laiks) VALUES (?, ?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertSodsSQL)
+        )
+        {
+            statement.setInt(1, spele_id);
+            statement.setInt(2, speletajs_id);
+            statement.setInt(3, laiks);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertPieteiktieSpeletaji(int spele_id, int speletajs_id)
+    {
+        String insertPieteiktieSpeletajiSQL = "INSERT INTO Pieteiktie_Speletaji (spele_id, speletajs_id) VALUES (?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertPieteiktieSpeletajiSQL)
+        )
+        {
+            statement.setInt(1, spele_id);
+            statement.setInt(2, speletajs_id);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+    public static void insertPamatsastavs(int spele_id, int speletajs_id)
+    {
+        String insertPamatsastavsSQL = "INSERT INTO Pamatsastavs (spele_id, speletajs_id) VALUES (?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertPamatsastavsSQL)
+        )
+        {
+            statement.setInt(1, spele_id);
+            statement.setInt(2, speletajs_id);
+            statement.executeUpdate();
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+    }
+
+
+    public static void main(String args[])
+    {
+        initDatabase();                           
     } 
 }

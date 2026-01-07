@@ -1,3 +1,5 @@
+package futbols;
+
 import java.util.*;
 import java.io.*;
 
@@ -38,8 +40,6 @@ class ReaderXML {
      */
     private void readXML(File in) {
         try {
-
-            // Invoke DocumentBuilder to parse input and create Document
             Document doc = db.parse(in);
 
             System.out.println("\nHere's the Document tree I just read:");
@@ -47,7 +47,6 @@ class ReaderXML {
 
             // Get the root element
             root = doc.getDocumentElement();
-            // Get all the SPELE children
             teamsList = root.getElementsByTagName(KOMANDA);
             Element teamElement = (Element) teamsList.item(0);
             Element pieteiktieSpeletajiElement = (Element) teamElement.getElementsByTagName("Speletaji").item(0);
@@ -80,6 +79,8 @@ class ReaderXML {
 		    int returnVal = chooser.showOpenDialog(null);
 		    if ( returnVal != JFileChooser.APPROVE_OPTION ) return;
             File[] fileArray = chooser.getSelectedFiles();
+            CreateDatabase dbCreator = new CreateDatabase();
+            dbCreator.initDatabase();
             for (File file : fileArray) {
                 System.out.println("Selected file: " + file.getAbsolutePath());
                 example.readXML(file);
@@ -87,13 +88,15 @@ class ReaderXML {
     
                 Element tmpElement = (Element) example.teamsList.item(0);
                 System.out.println("Team1 = "+tmpElement.getAttribute("Nosaukums"));
+                dbCreator.insertKomanda(tmpElement.getAttribute("Nosaukums"));
                 for (int i = 0; i < example.teamPlayerList1.getLength(); i++) {
-                  tmpElement = (Element) example.teamPlayerList1.item(i);
-                  System.out.println("     "+tmpElement.getAttribute("Vards")+" "+tmpElement.getAttribute("Uzvards")+":"+tmpElement.getAttribute("Nr"));
+                    tmpElement = (Element) example.teamPlayerList1.item(i);
+                    System.out.println("     "+tmpElement.getAttribute("Vards")+" "+tmpElement.getAttribute("Uzvards")+":"+tmpElement.getAttribute("Nr"));
                 }
-    
+                
                 tmpElement = (Element) example.teamsList.item(1);
                 System.out.println("Team2 = "+tmpElement.getAttribute("Nosaukums"));
+                dbCreator.insertKomanda(tmpElement.getAttribute("Nosaukums"));
                 for (int i = 0; i < example.teamPlayerList2.getLength(); i++) {
                     tmpElement = (Element) example.teamPlayerList2.item(i);
                     System.out.println("     "+tmpElement.getAttribute("Vards")+" "+tmpElement.getAttribute("Uzvards")+":"+tmpElement.getAttribute("Nr"));
