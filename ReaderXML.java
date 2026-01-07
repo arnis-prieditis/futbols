@@ -158,9 +158,40 @@ class ReaderXML {
                     Integer.parseInt(maina.getAttribute("Nr1")));// noiet
             }
 
-            // TODO
-            // insertSodi(komanda, speleId);
-            // insertVarti(komanda, speleId);
+            // Sodi
+            Element sodiElement = (Element) komanda.getElementsByTagName("Sodi").item(0);
+            NodeList sodi = sodiElement.getElementsByTagName("Sods");
+            for (int j = 0; j < sodi.getLength(); j++) {
+                Element sods = (Element) sodi.item(j);
+                CreateDatabase.insertSods(
+                    speleId,
+                    teamName,
+                    Integer.parseInt(sods.getAttribute("Nr")),
+                    parseTime(sods.getAttribute("Laiks")));
+            }
+
+            // Vārti
+            Element vartiElement = (Element) komanda.getElementsByTagName("Varti").item(0);
+            NodeList varti = vartiElement.getElementsByTagName("VG");
+            for (int j = 0; j < varti.getLength(); j++) {
+                Element vgs = (Element) varti.item(j);
+                int vartu_id = CreateDatabase.insertVarti(
+                    speleId,
+                    teamName,
+                    Integer.parseInt(vgs.getAttribute("Nr")),
+                    parseTime(vgs.getAttribute("Laiks")),
+                    vgs.getAttribute("Sitiens").charAt(0));
+                
+                // Un piespēles
+                NodeList piespeles = vgs.getElementsByTagName("P");
+                for (int k = 0; k < piespeles.getLength(); k++) {
+                    Element p = (Element) piespeles.item(k);
+                    CreateDatabase.insertPiespele(
+                        vartu_id,
+                        teamName,
+                        Integer.parseInt(p.getAttribute("Nr")));
+                }
+            }
         }
     }
 
