@@ -223,6 +223,24 @@ class ReaderXML {
                 example.updateDatabase();
             }
 
+            // Tad pameginam dabut kaut kadu statistiku
+            Map<String, KomandasStatistikasRezultati> statistikaMap = CreateDatabase.getKomanduStatistika();
+            System.out.println("\nKomandu statistika:");
+            for (String komandasNosaukums : statistikaMap.keySet()) {
+                KomandasStatistikasRezultati stats = statistikaMap.get(komandasNosaukums);
+                System.out.println(komandasNosaukums + ": " +
+                    " punkti=" + stats.punkti +
+                    ", uzvaras_pamatlaika=" + stats.uzvaras_pamatlaika +
+                    ", zaudejumi_pamatlaika=" + stats.zaudejumi_pamatlaika +
+                    ", uzvaras_papildlaika=" + stats.uzvaras_papildlaika +
+                    ", zaudejumi_papildlaika=" + stats.zaudejumi_papildlaika +
+                    ", iegutie_varti=" + stats.iegutie_varti +
+                    ", zaudetie_varti=" + stats.zaudetie_varti
+                );
+            }
+
+            CreateDatabase.getRezultativakieSpeletaji(100);
+
         } catch (Exception e) {
             e.printStackTrace();
         }

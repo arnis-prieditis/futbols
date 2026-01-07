@@ -7,6 +7,8 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 // import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.HashMap;
 
 public class CreateDatabase 
 {
@@ -382,9 +384,206 @@ public class CreateDatabase
         }  
     }
 
+    public static int speletajaVarti(String komanda, int speletajs_nr) {
+        String speletajaVartiSQL = 
+            "SELECT COUNT(*) AS varti " +
+            "FROM Varti " +
+            "WHERE komanda = ? AND speletajs_nr = ?";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(speletajaVartiSQL)
+        )
+        {
+            statement.setString(1, komanda);
+            statement.setInt(2, speletajs_nr);
+            ResultSet resultSet = statement.executeQuery();
+            if (resultSet.next()) {
+                return resultSet.getInt("varti");
+            }
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }
+        return 0;
+    }
+
+    public static int speletajaPiespeles(String komanda, int speletajs_nr) {
+        String speletajaPiespelesSQL = 
+            "SELECT COUNT(*) AS piespeles " +
+            "FROM Piespeles " +
+            "WHERE komanda = ? AND speletajs_nr = ?";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(speletajaPiespelesSQL)
+        )
+        {
+            statement.setString(1, komanda);
+            statement.setInt(2, speletajs_nr);
+            ResultSet resultSet = statement.executeQuery();
+            if (resultSet.next()) {
+                return resultSet.getInt("piespeles");
+            }
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }
+        return 0;
+    }
+
+    // komandasVarti() un komandasZaudetieVarti() beigās nevajag, jo šos
+    // rezultātusjau  dabū no getKomanduStatistika()
+    public static int komandasVarti(String komanda) {
+        String komandasVartiSQL = 
+            "SELECT COUNT(*) AS varti " +
+            "FROM Varti " +
+            "WHERE komanda = ?";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(komandasVartiSQL)
+        )
+        {
+            statement.setString(1, komanda);
+            ResultSet resultSet = statement.executeQuery();
+            if (resultSet.next()) {
+                return resultSet.getInt("varti");
+            }
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }
+        return 0;
+    }
+
+    public static int komandasZaudetieVarti(String komanda) {
+        String komandasZaudetieVartiSQL = 
+            "SELECT COUNT(*) AS varti " +
+            "FROM Varti " +
+            "JOIN Speles ON Speles.id = Varti.spele_id" +
+            "WHERE Varti.komanda <> ? AND (Speles.komanda1 = ? OR Speles.komanda2 = ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(komandasZaudetieVartiSQL)
+        )
+        {
+            statement.setString(1, komanda);
+            statement.setString(2, komanda);
+            statement.setString(3, komanda);
+            ResultSet resultSet = statement.executeQuery();
+            if (resultSet.next()) {
+                return resultSet.getInt("varti");
+            }
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }
+        return 0;
+    }
+
+    public static Map<String, KomandasStatistikasRezultati> getKomanduStatistika() {
+        String komanduStatistikaSQL = 
+            "SELECT " +
+            "    k.nosaukums AS komanda, " +
+            "    s.id        AS speles_id, " +
+            "    SUM(CASE " +
+            "        WHEN v.komanda = k.nosaukums THEN 1 " +
+            "        ELSE 0 " +
+            "    END) AS iesistie_varti, " +
+            "    SUM(CASE " +
+            "        WHEN v.komanda <> k.nosaukums THEN 1 " +
+            "        ELSE 0 " +
+            "    END) AS ielaistie_varti, " +
+            "    (MAX(v.laiks) > 3600) as bija_papildlaiks " +
+            "FROM Komandas k " +
+            "JOIN Speles s ON (s.komanda1 = k.nosaukums OR s.komanda2 = k.nosaukums) " +
+            "LEFT JOIN Varti v ON v.spele_id = s.id " +
+            "GROUP BY s.id, k.nosaukums ";
+        // Atgriež tabulu | komanda      | speles_id | iesistie_varti | ielaistie_varti | bija_papildlaiks |
+        Map<String, KomandasStatistikasRezultati> statistikaMap = new HashMap<>();
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(komanduStatistikaSQL)
+        )
+        {
+            ResultSet resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                String komanda = resultSet.getString("komanda");
+                int iesistie_varti = resultSet.getInt("iesistie_varti");
+                int ielaistie_varti = resultSet.getInt("ielaistie_varti");
+                boolean bija_papildlaiks = resultSet.getBoolean("bija_papildlaiks");
+
+                KomandasStatistikasRezultati rezultati = new KomandasStatistikasRezultati();
+                if (statistikaMap.containsKey(komanda)) {
+                    rezultati = statistikaMap.get(komanda);
+                }
+                rezultati.iegutie_varti += iesistie_varti;
+                rezultati.zaudetie_varti += ielaistie_varti;
+                if (iesistie_varti > ielaistie_varti) {
+                    if (bija_papildlaiks) {
+                        rezultati.uzvaras_papildlaika += 1;
+                        rezultati.punkti += 3;
+                    } else {
+                        rezultati.uzvaras_pamatlaika += 1;
+                        rezultati.punkti += 5;
+                    }
+                } else if (iesistie_varti < ielaistie_varti) {
+                    if (bija_papildlaiks) {
+                        rezultati.zaudejumi_papildlaika += 1;
+                        rezultati.punkti += 2;
+                    } else {
+                        rezultati.zaudejumi_pamatlaika += 1;
+                        rezultati.punkti += 1;
+                    }
+                }
+                
+                statistikaMap.put(komanda, rezultati);
+            }
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }
+        return statistikaMap;
+    }
+    
+    public static void getRezultativakieSpeletaji(int topN) {
+        String rezultativakieSpeletajiSQL = 
+        "select s.vards, s.uzvards, s.komanda, count(v.id) as varti, count(p.id) as piespeles  " +
+        "from Speletaji s " +
+        "left join Varti v on v.komanda = s.komanda and v.speletajs_nr = s.numurs   " +
+        "left join Piespeles p on p.komanda = s.komanda and p.speletajs_nr = s.numurs   " +
+        "group by s.vards, s.uzvards , s.komanda   " +
+        "order by varti desc, piespeles desc " +
+        "limit ? ";
+
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(rezultativakieSpeletajiSQL)
+        )
+        {
+            statement.setInt(1, topN);
+            ResultSet resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                String vards = resultSet.getString("vards");
+                String uzvards = resultSet.getString("uzvards");
+                String komanda = resultSet.getString("komanda");
+                int varti = resultSet.getInt("varti");
+                int piespeles = resultSet.getInt("piespeles");
+                System.out.printf("%s %s (%s) - %d varti %d piespeles \n", vards, uzvards, komanda, varti, piespeles);
+            }
+        }
+        catch (SQLException sqlException)
+        {
+            sqlException.printStackTrace();
+        }
+    }
+
 
     public static void main(String args[])
     {
-        initDatabase();                           
+        initDatabase();
     } 
 }
