@@ -92,6 +92,12 @@ class ReaderXML {
                 for (int i = 0; i < example.teamPlayerList1.getLength(); i++) {
                     tmpElement = (Element) example.teamPlayerList1.item(i);
                     System.out.println("     "+tmpElement.getAttribute("Vards")+" "+tmpElement.getAttribute("Uzvards")+":"+tmpElement.getAttribute("Nr"));
+                    dbCreator.insertSpeletajs(
+                        tmpElement.getAttribute("Vards"), 
+                        tmpElement.getAttribute("Uzvards"), 
+                        Integer.parseInt(tmpElement.getAttribute("Nr")), 
+                        tmpElement.getAttribute("Loma"), 
+                        tmpElement.getAttribute("Nosaukums"));
                 }
                 
                 tmpElement = (Element) example.teamsList.item(1);
