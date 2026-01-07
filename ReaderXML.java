@@ -12,16 +12,7 @@ import javax.xml.transform.*; // For transforming a DOM tree to an XML file.
 
 class ReaderXML {
 
-    /** XML tag strings */
-    public final String SPELE = "Spele";
-    public final String KOMANDA = "Komanda";
-    public final String SPELETAJS = "Speletajs";
-
-    public NodeList teamsList;
-    public NodeList teamPlayerList1;
-    public NodeList teamPlayerList2;
     public Element root;
-
 
     private DocumentBuilder db;
 
@@ -42,22 +33,134 @@ class ReaderXML {
         try {
             Document doc = db.parse(in);
 
-            System.out.println("\nHere's the Document tree I just read:");
+            // System.out.println("\nHere's the Document tree I just read:");
             // printDocument(doc);
 
             // Get the root element
             root = doc.getDocumentElement();
-            teamsList = root.getElementsByTagName(KOMANDA);
-            Element teamElement = (Element) teamsList.item(0);
-            Element pieteiktieSpeletajiElement = (Element) teamElement.getElementsByTagName("Speletaji").item(0);
-            teamPlayerList1  = pieteiktieSpeletajiElement.getElementsByTagName(SPELETAJS);
+            // teamsList = root.getElementsByTagName(KOMANDA);
+            // Element teamElement = (Element) teamsList.item(0);
+            // Element pieteiktieSpeletajiElement = (Element) teamElement.getElementsByTagName("Speletaji").item(0);
+            // teamPlayerList1  = pieteiktieSpeletajiElement.getElementsByTagName(SPELETAJS);
             
-            teamElement = (Element) teamsList.item(1);
-            pieteiktieSpeletajiElement = (Element) teamElement.getElementsByTagName("Speletaji").item(0);
-            teamPlayerList2  = pieteiktieSpeletajiElement.getElementsByTagName(SPELETAJS);
+            // teamElement = (Element) teamsList.item(1);
+            // pieteiktieSpeletajiElement = (Element) teamElement.getElementsByTagName("Speletaji").item(0);
+            // teamPlayerList2  = pieteiktieSpeletajiElement.getElementsByTagName(SPELETAJS);
         }
         catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private static int parseTime(String time) {
+        String[] parts = time.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+    }
+
+    private void updateDatabase() {
+        // root;
+        // 1. Insert teams and players
+        NodeList teamsList = root.getElementsByTagName("Komanda");
+
+        // Dabūnam komandu nosaukumus, lai varētu pievienot spēli
+        Element komanda1 = (Element) teamsList.item(0);
+        String team1Name = komanda1.getAttribute("Nosaukums");
+        CreateDatabase.insertKomanda(team1Name);
+        
+        Element komanda2 = (Element) teamsList.item(1);
+        String team2Name = komanda2.getAttribute("Nosaukums");
+        CreateDatabase.insertKomanda(team2Name);
+
+        // Pievienojam tiesnešus
+        int [] tiesnesuId = new int[3];
+        NodeList tiesnesi = root.getElementsByTagName("T");
+        for (int i = 0; i < tiesnesi.getLength(); i++) {
+            Element t = (Element) tiesnesi.item(i);
+            int tiesnesa_id = CreateDatabase.insertTiesnesis(
+                t.getAttribute("Vards"),
+                t.getAttribute("Uzvards"));
+            tiesnesuId[i] = tiesnesa_id;
+        }
+        NodeList vt = root.getElementsByTagName("VT");
+        if (vt.getLength() > 0) { // varēja arī bez pārbaudes
+            Element t = (Element) vt.item(0);
+            int tiesnesa_id = CreateDatabase.insertTiesnesis(
+                t.getAttribute("Vards"),
+                t.getAttribute("Uzvards"));
+            tiesnesuId[2] = tiesnesa_id;
+        }
+
+        for (int i = 0; i < tiesnesuId.length; i++) {
+            System.out.println("Tiesnesis " + (i+1) + " ID = " + tiesnesuId[i]);
+        }
+
+        // Pievienojam spēli
+        // Element spele = (Element) root.getElementsByTagName("Spele").item(0);
+        String datums = root.getAttribute("Laiks").replace('/', '-');
+        String vieta = root.getAttribute("Vieta");
+        Integer skatitaji = Integer.parseInt(root.getAttribute("Skatitaji"));
+        int speleId = CreateDatabase.insertSpele(
+            datums,
+            vieta,
+            skatitaji,
+            team1Name,
+            team2Name,
+            tiesnesuId[2],
+            tiesnesuId[0],
+            tiesnesuId[1]);
+
+        // Priekš katra komandas pievienojam spēlētājus, , pieteiktos, pamatsastāvu
+        // un maiņas, sodus, vārtus
+        for (int i = 0; i < teamsList.getLength(); i++) {
+            Element komanda = (Element) teamsList.item(i);
+            String teamName = komanda.getAttribute("Nosaukums");
+            System.out.println("Team1 = " + teamName);
+            
+            Element pieteiktieSpeletajiElement = (Element) komanda.getElementsByTagName("Speletaji").item(0);
+            NodeList pieteiktieSpeletajiList  = pieteiktieSpeletajiElement.getElementsByTagName("Speletajs");
+
+            for (int j = 0; j < pieteiktieSpeletajiList.getLength(); j++) {
+                Element speletajs = (Element) pieteiktieSpeletajiList.item(j);
+                System.out.println("     "+ speletajs.getAttribute("Vards")+" "+
+                                            speletajs.getAttribute("Uzvards")+":"+
+                                            speletajs.getAttribute("Nr"));
+                CreateDatabase.insertSpeletajs(
+                    speletajs.getAttribute("Vards"), 
+                    speletajs.getAttribute("Uzvards"), 
+                    Integer.parseInt(speletajs.getAttribute("Nr")), 
+                    teamName,
+                    speletajs.getAttribute("Loma").charAt(0));
+                CreateDatabase.insertPieteiktieSpeletaji(
+                    speleId,
+                    teamName,
+                    Integer.parseInt(speletajs.getAttribute("Nr")));
+            }
+
+            Element pamatsastavsElement = (Element) komanda.getElementsByTagName("Pamatsastavs").item(0);
+            NodeList pamatsastavs = pamatsastavsElement.getElementsByTagName("Speletajs");
+            for (int j = 0; j < pamatsastavs.getLength(); j++) {
+                Element speletajs = (Element) pamatsastavs.item(j);
+                CreateDatabase.insertPamatsastavs(
+                    speleId,
+                    teamName,
+                    Integer.parseInt(speletajs.getAttribute("Nr")));
+            }
+
+            Element mainasElement = (Element) komanda.getElementsByTagName("Mainas").item(0);
+            NodeList mainas = mainasElement.getElementsByTagName("Maina");
+            for (int j = 0; j < mainas.getLength(); j++) {
+                Element maina = (Element) mainas.item(j);
+                CreateDatabase.insertMainas(
+                    speleId,
+                    teamName,
+                    parseTime(maina.getAttribute("Laiks")),
+                    Integer.parseInt(maina.getAttribute("Nr2")), // uziet
+                    Integer.parseInt(maina.getAttribute("Nr1")));// noiet
+            }
+
+            // TODO
+            // insertSodi(komanda, speleId);
+            // insertVarti(komanda, speleId);
         }
     }
 
@@ -68,7 +171,7 @@ class ReaderXML {
     	try {
             ReaderXML example = new ReaderXML();
             
-			File f = new File(new File(".").getCanonicalPath());
+			File f = new File(new File("../XMLFirstRound/").getCanonicalPath());
 			// load xml file ...
 			JFileChooser chooser = new JFileChooser();
 		    FileNameExtensionFilter filter = new FileNameExtensionFilter("xml files", "xml", "XML");
@@ -85,28 +188,8 @@ class ReaderXML {
                 System.out.println("Selected file: " + file.getAbsolutePath());
                 example.readXML(file);
                 System.out.println("\nFinished parsing input.  Got the following elements:");
-    
-                Element tmpElement = (Element) example.teamsList.item(0);
-                System.out.println("Team1 = "+tmpElement.getAttribute("Nosaukums"));
-                dbCreator.insertKomanda(tmpElement.getAttribute("Nosaukums"));
-                for (int i = 0; i < example.teamPlayerList1.getLength(); i++) {
-                    tmpElement = (Element) example.teamPlayerList1.item(i);
-                    System.out.println("     "+tmpElement.getAttribute("Vards")+" "+tmpElement.getAttribute("Uzvards")+":"+tmpElement.getAttribute("Nr"));
-                    dbCreator.insertSpeletajs(
-                        tmpElement.getAttribute("Vards"), 
-                        tmpElement.getAttribute("Uzvards"), 
-                        Integer.parseInt(tmpElement.getAttribute("Nr")), 
-                        tmpElement.getAttribute("Loma"), 
-                        tmpElement.getAttribute("Nosaukums"));
-                }
-                
-                tmpElement = (Element) example.teamsList.item(1);
-                System.out.println("Team2 = "+tmpElement.getAttribute("Nosaukums"));
-                dbCreator.insertKomanda(tmpElement.getAttribute("Nosaukums"));
-                for (int i = 0; i < example.teamPlayerList2.getLength(); i++) {
-                    tmpElement = (Element) example.teamPlayerList2.item(i);
-                    System.out.println("     "+tmpElement.getAttribute("Vards")+" "+tmpElement.getAttribute("Uzvards")+":"+tmpElement.getAttribute("Nr"));
-                }
+
+                example.updateDatabase();
             }
 
         } catch (Exception e) {

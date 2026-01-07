@@ -4,7 +4,7 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.sql.PreparedStatement;
 import java.sql.DriverManager;
-// import java.sql.ResultSet;
+import java.sql.ResultSet;
 // import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 
@@ -28,12 +28,14 @@ public class CreateDatabase
         "CREATE TABLE Tiesnesi " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " vards NVARCHAR(255), " +
-        " uzvards NVARCHAR(255))";
+        " uzvards NVARCHAR(255), " +
+        " UNIQUE(vards, uzvards))";
     final static String CREATE_SPELE_TABLE = 
         "CREATE TABLE Speles " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
         " datums DATE, " +
         " vieta NVARCHAR(255), " +
+        " skatitaji INT, " +
         " komanda1 NVARCHAR(255), " +
         " komanda2 NVARCHAR(255), " +
         " vadosais_tiesnesis_id INT, " +
@@ -43,7 +45,8 @@ public class CreateDatabase
         " FOREIGN KEY (komanda2) REFERENCES Komandas(nosaukums), " +
         " FOREIGN KEY (vadosais_tiesnesis_id) REFERENCES Tiesnesi(id), " +
         " FOREIGN KEY (linijtiesnesis1_id) REFERENCES Tiesnesi(id), " +
-        " FOREIGN KEY (linijtiesnesis2_id) REFERENCES Tiesnesi(id))";
+        " FOREIGN KEY (linijtiesnesis2_id) REFERENCES Tiesnesi(id), " +
+        " UNIQUE(datums, vieta, komanda1, komanda2))";
     final static String CREATE_VARTI_TABLE = 
         "CREATE TABLE Varti " +
         "(id INT AUTO_INCREMENT PRIMARY KEY, " +
@@ -168,53 +171,95 @@ public class CreateDatabase
         }  
     }
 
-    public static void insertTiesnesis(String vards, String uzvards)
+    public static int insertTiesnesis(String vards, String uzvards)
     {
         String insertTiesnesisSQL = "INSERT INTO Tiesnesi (vards, uzvards) VALUES (?, ?)";
         try (
             Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
-            PreparedStatement statement = connection.prepareStatement(insertTiesnesisSQL)
+            PreparedStatement statement = connection.prepareStatement(insertTiesnesisSQL, Statement.RETURN_GENERATED_KEYS)
         )
         {
             statement.setString(1, vards);
             statement.setString(2, uzvards);
             statement.executeUpdate();
+            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    return generatedKeys.getInt(1);
+                }
+                else {
+                    throw new SQLException("Creating tiesnesis failed, no ID obtained.");
+                }
+            }
         }
         catch (SQLException sqlException)                                
         {                                                                  
             sqlException.printStackTrace();
-        }  
+        }
+        // ja šis nav jauns tiesnesis, tad atgriežam viņa esošo ID
+        return getTiesnesaId(vards, uzvards);
     }
 
-    public static void insertSpele(String datums, String vieta, String komanda1, String komanda2, int vadosais_tiesnesis_id, int linijtiesnesis1_id, int linijtiesnesis2_id)
+    public static int getTiesnesaId(String vards, String uzvards)
     {
-        String insertSpeleSQL = "INSERT INTO Speles (datums, vieta, komanda1, komanda2, vadosais_tiesnesis_id, linijtiesnesis1_id, linijtiesnesis2_id) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String getTiesnesisSQL = "SELECT id FROM Tiesnesi WHERE vards = ? AND uzvards = ?";
         try (
             Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
-            PreparedStatement statement = connection.prepareStatement(insertSpeleSQL)
+            PreparedStatement statement = connection.prepareStatement(getTiesnesisSQL)
+        )
+        {
+            statement.setString(1, vards);
+            statement.setString(2, uzvards);
+            ResultSet resultSet = statement.executeQuery();
+            if (resultSet.next()) {
+                return resultSet.getInt("id");
+            }
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }
+        return -1;
+    }
+
+    public static int insertSpele(String datums, String vieta, int skatitaji, String komanda1, String komanda2, int vadosais_tiesnesis_id, int linijtiesnesis1_id, int linijtiesnesis2_id)
+    {
+        String insertSpeleSQL = "INSERT INTO Speles (datums, vieta, skatitaji, komanda1, komanda2, vadosais_tiesnesis_id, linijtiesnesis1_id, linijtiesnesis2_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(insertSpeleSQL, Statement.RETURN_GENERATED_KEYS)
         )
         {
             statement.setString(1, datums);
             statement.setString(2, vieta);
-            statement.setString(3, komanda1);
-            statement.setString(4, komanda2);
-            statement.setInt(5, vadosais_tiesnesis_id);
-            statement.setInt(6, linijtiesnesis1_id);
-            statement.setInt(7, linijtiesnesis2_id);
+            statement.setInt(3, skatitaji);
+            statement.setString(4, komanda1);
+            statement.setString(5, komanda2);
+            statement.setInt(6, vadosais_tiesnesis_id);
+            statement.setInt(7, linijtiesnesis1_id);
+            statement.setInt(8, linijtiesnesis2_id);
             statement.executeUpdate();
+            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    return generatedKeys.getInt(1);
+                }
+                else {
+                    throw new SQLException("Creating spele failed, no ID obtained.");
+                }
+            }
         }
         catch (SQLException sqlException)                                
         {                                                                  
             sqlException.printStackTrace();
-        }  
+        }
+        return -1;
     }
 
-    public static void insertVarti(int spele_id, String komanda, int speletajs_nr, int laiks, char veids)
+    public static int insertVarti(int spele_id, String komanda, int speletajs_nr, int laiks, char veids)
     {
         String insertVartiSQL = "INSERT INTO Varti (spele_id, komanda, speletajs_nr, laiks, veids) VALUES (?, ?, ?, ?, ?)";
         try (
             Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
-            PreparedStatement statement = connection.prepareStatement(insertVartiSQL)
+            PreparedStatement statement = connection.prepareStatement(insertVartiSQL, Statement.RETURN_GENERATED_KEYS)
         )
         {
             statement.setInt(1, spele_id);
@@ -223,11 +268,20 @@ public class CreateDatabase
             statement.setInt(4, laiks);
             statement.setString(5, String.valueOf(veids));
             statement.executeUpdate();
+            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    return generatedKeys.getInt(1);
+                }
+                else {
+                    throw new SQLException("Creating varti failed, no ID obtained.");
+                }
+            }
         }
-        catch (SQLException sqlException)                                
-        {                                                                  
+        catch (SQLException sqlException)
+        {
             sqlException.printStackTrace();
-        }  
+        }
+        return -1;
     }
 
     public static void insertPiespele(int varti_id, String komanda, int speletajs_nr)
