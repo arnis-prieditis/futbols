@@ -58,8 +58,6 @@ class ReaderXML {
     }
 
     private void updateDatabase() {
-        // root;
-        // 1. Insert teams and players
         NodeList teamsList = root.getElementsByTagName("Komanda");
 
         // Dabūnam komandu nosaukumus, lai varētu pievienot spēli
@@ -225,25 +223,40 @@ class ReaderXML {
 
             // Tad pameginam dabut kaut kadu statistiku
             Map<String, KomandasStatistikasRezultati> statistikaMap = CreateDatabase.getKomanduStatistika();
+            List<Map.Entry<String, KomandasStatistikasRezultati>> sortedKomanduStatistika =
+                sortByPunkti(statistikaMap);
             System.out.println("\nKomandu statistika:");
-            for (String komandasNosaukums : statistikaMap.keySet()) {
-                KomandasStatistikasRezultati stats = statistikaMap.get(komandasNosaukums);
-                System.out.println(komandasNosaukums + ": " +
-                    " punkti=" + stats.punkti +
-                    ", uzvaras_pamatlaika=" + stats.uzvaras_pamatlaika +
-                    ", zaudejumi_pamatlaika=" + stats.zaudejumi_pamatlaika +
-                    ", uzvaras_papildlaika=" + stats.uzvaras_papildlaika +
-                    ", zaudejumi_papildlaika=" + stats.zaudejumi_papildlaika +
-                    ", iegutie_varti=" + stats.iegutie_varti +
-                    ", zaudetie_varti=" + stats.zaudetie_varti
-                );
-            }
+            for (Map.Entry<String, KomandasStatistikasRezultati> entry : sortedKomanduStatistika) {
+                String komanda = entry.getKey();
+                KomandasStatistikasRezultati stats = entry.getValue();
+                System.out.printf("%-15s %2d punkti (%2d - %2d pamatl, %2d - %2d papildl)  Varti: %2d - %2d\n",
+                    komanda,
+                    stats.punkti,
+                    stats.uzvaras_pamatlaika,
+                    stats.zaudejumi_pamatlaika,
+                    stats.uzvaras_papildlaika,
+                    stats.zaudejumi_papildlaika,
+                    stats.iegutie_varti,
+                    stats.zaudetie_varti);
+            }            
 
             CreateDatabase.getRezultativakieSpeletaji(100);
 
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public static List<Map.Entry<String, KomandasStatistikasRezultati>>
+    sortByPunkti(Map<String, KomandasStatistikasRezultati> map) {
+
+        List<Map.Entry<String, KomandasStatistikasRezultati>> list =
+                new ArrayList<>(map.entrySet());
+
+        list.sort((e1, e2) ->
+                Integer.compare(e2.getValue().punkti, e1.getValue().punkti));
+
+        return list;
     }
 
     // The remaining methods just enable tree printing.

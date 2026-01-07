@@ -572,7 +572,7 @@ public class CreateDatabase
                 String komanda = resultSet.getString("komanda");
                 int varti = resultSet.getInt("varti");
                 int piespeles = resultSet.getInt("piespeles");
-                System.out.printf("%s %s (%s) - %d varti %d piespeles \n", vards, uzvards, komanda, varti, piespeles);
+                System.out.printf("%-12s %-12s %s\t - %d varti %d piespeles \n", vards, uzvards, komanda, varti, piespeles);
             }
         }
         catch (SQLException sqlException)
