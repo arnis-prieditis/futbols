@@ -9,6 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.HashMap;
+import java.sql.SQLIntegrityConstraintViolationException;
 
 public class CreateDatabase 
 {
@@ -146,6 +147,9 @@ public class CreateDatabase
             statement.setString(1, nosaukums);
             statement.executeUpdate();
         }
+        catch (SQLIntegrityConstraintViolationException e) {
+            System.out.println("Komanda " + nosaukums + " jau eksistē datubāzē.");
+        }
         catch (SQLException sqlException)                                
         {                                                                  
             sqlException.printStackTrace();
@@ -166,6 +170,9 @@ public class CreateDatabase
             statement.setString(4, komanda);
             statement.setString(5, String.valueOf(loma));
             statement.executeUpdate();
+        }
+        catch (SQLIntegrityConstraintViolationException e) {
+            System.out.println("Spēlētājs " + vards + " " + uzvards + " " + numurs + " " + komanda + " jau eksistē datubāzē.");
         }
         catch (SQLException sqlException)                                
         {                                                                  
@@ -193,12 +200,15 @@ public class CreateDatabase
                 }
             }
         }
+        catch (SQLIntegrityConstraintViolationException e) {
+            // tiesnesis jau eksistē datbāzē, atgriežam viņa esošo ID
+            return getTiesnesaId(vards, uzvards);
+        }
         catch (SQLException sqlException)                                
         {                                                                  
             sqlException.printStackTrace();
         }
-        // ja šis nav jauns tiesnesis, tad atgriežam viņa esošo ID
-        return getTiesnesaId(vards, uzvards);
+        return -1;
     }
 
     public static int getTiesnesaId(String vards, String uzvards)
@@ -249,6 +259,10 @@ public class CreateDatabase
                 }
             }
         }
+        catch (SQLIntegrityConstraintViolationException e) {
+            System.out.println("Spēle starp " + komanda1 + " un " + komanda2 + " datumā " + datums + " jau eksistē datubāzē.");
+            return -1;
+        }
         catch (SQLException sqlException)                                
         {                                                                  
             sqlException.printStackTrace();
@@ -275,7 +289,7 @@ public class CreateDatabase
                     return generatedKeys.getInt(1);
                 }
                 else {
-                    throw new SQLException("Creating varti failed, no ID obtained.");
+                    throw new SQLException("Neizdevās pievienot vārtus, ID nedabūjām");
                 }
             }
         }

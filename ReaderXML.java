@@ -106,22 +106,26 @@ class ReaderXML {
             tiesnesuId[2],
             tiesnesuId[0],
             tiesnesuId[1]);
+        if (speleId == -1) {
+            // spēle jau ir datubāzē, vai arī pievienošana neizdevās
+            return;
+        }
 
         // Priekš katra komandas pievienojam spēlētājus, , pieteiktos, pamatsastāvu
         // un maiņas, sodus, vārtus
         for (int i = 0; i < teamsList.getLength(); i++) {
             Element komanda = (Element) teamsList.item(i);
             String teamName = komanda.getAttribute("Nosaukums");
-            System.out.println("Team1 = " + teamName);
+            System.out.println("Team = " + teamName);
             
             Element pieteiktieSpeletajiElement = (Element) komanda.getElementsByTagName("Speletaji").item(0);
             NodeList pieteiktieSpeletajiList  = pieteiktieSpeletajiElement.getElementsByTagName("Speletajs");
 
             for (int j = 0; j < pieteiktieSpeletajiList.getLength(); j++) {
                 Element speletajs = (Element) pieteiktieSpeletajiList.item(j);
-                System.out.println("     "+ speletajs.getAttribute("Vards")+" "+
-                                            speletajs.getAttribute("Uzvards")+":"+
-                                            speletajs.getAttribute("Nr"));
+                // System.out.println("     "+ speletajs.getAttribute("Vards")+" "+
+                //                             speletajs.getAttribute("Uzvards")+":"+
+                //                             speletajs.getAttribute("Nr"));
                 CreateDatabase.insertSpeletajs(
                     speletajs.getAttribute("Vards"), 
                     speletajs.getAttribute("Uzvards"), 
@@ -216,7 +220,7 @@ class ReaderXML {
             for (File file : fileArray) {
                 System.out.println("Selected file: " + file.getAbsolutePath());
                 example.readXML(file);
-                System.out.println("\nFinished parsing input.  Got the following elements:");
+                // System.out.println("\nFinished parsing input.  Got the following elements:");
 
                 example.updateDatabase();
             }
@@ -240,6 +244,7 @@ class ReaderXML {
                     stats.zaudetie_varti);
             }            
 
+            System.out.println("\nRezultatīvākie spēlētāji:");
             CreateDatabase.getRezultativakieSpeletaji(100);
 
         } catch (Exception e) {
@@ -247,6 +252,7 @@ class ReaderXML {
         }
     }
 
+    // funkcija, lai sakārtotu komandas pēc punktiem
     public static List<Map.Entry<String, KomandasStatistikasRezultati>>
     sortByPunkti(Map<String, KomandasStatistikasRezultati> map) {
 
