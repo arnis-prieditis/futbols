@@ -5,10 +5,11 @@ import java.sql.Statement;
 import java.sql.PreparedStatement;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
-// import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.List;
+import java.util.ArrayList;
 import java.sql.SQLIntegrityConstraintViolationException;
 
 public class CreateDatabase 
@@ -105,6 +106,24 @@ public class CreateDatabase
         " speletajs_nr INT, " +
         " FOREIGN KEY (spele_id) REFERENCES Speles(id), " +
         " FOREIGN KEY (komanda, speletajs_nr) REFERENCES Speletaji(komanda, numurs))";
+
+    public static boolean isDatabaseEmpty() {
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL, "arnis", "arnis");
+            Statement statement = connection.createStatement();
+            ResultSet resultSet = statement.executeQuery("SHOW DATABASES LIKE 'FUTBOLS'")
+        )
+        {
+            if (resultSet.next()) {
+                return false; // database exists
+            }
+        }
+        catch (SQLException sqlException)                                
+        {                                                                  
+            sqlException.printStackTrace();
+        }  
+        return true; // database does not exist
+    }
     
     public static void initDatabase()
     {
@@ -497,7 +516,7 @@ public class CreateDatabase
         return 0;
     }
 
-    public static Map<String, KomandasStatistikasRezultati> getKomanduStatistika() {
+    public static List<KomandasStatistikasRezultats> getKomanduStatistika() {
         String komanduStatistikaSQL = 
             "SELECT " +
             "    k.nosaukums AS komanda, " +
@@ -516,7 +535,7 @@ public class CreateDatabase
             "LEFT JOIN Varti v ON v.spele_id = s.id " +
             "GROUP BY s.id, k.nosaukums ";
         // Atgriež tabulu | komanda      | speles_id | iesistie_varti | ielaistie_varti | bija_papildlaiks |
-        Map<String, KomandasStatistikasRezultati> statistikaMap = new HashMap<>();
+        Map<String, KomandasStatistikasRezultats> statistikaMap = new HashMap<>();
         try (
             Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
             PreparedStatement statement = connection.prepareStatement(komanduStatistikaSQL)
@@ -529,43 +548,48 @@ public class CreateDatabase
                 int ielaistie_varti = resultSet.getInt("ielaistie_varti");
                 boolean bija_papildlaiks = resultSet.getBoolean("bija_papildlaiks");
 
-                KomandasStatistikasRezultati rezultati = new KomandasStatistikasRezultati();
+                KomandasStatistikasRezultats komandasRez = new KomandasStatistikasRezultats();
+                komandasRez.komanda = komanda;
                 if (statistikaMap.containsKey(komanda)) {
-                    rezultati = statistikaMap.get(komanda);
+                    komandasRez = statistikaMap.get(komanda);
                 }
-                rezultati.iegutie_varti += iesistie_varti;
-                rezultati.zaudetie_varti += ielaistie_varti;
+                komandasRez.iegutie_varti += iesistie_varti;
+                komandasRez.zaudetie_varti += ielaistie_varti;
                 if (iesistie_varti > ielaistie_varti) {
                     if (bija_papildlaiks) {
-                        rezultati.uzvaras_papildlaika += 1;
-                        rezultati.punkti += 3;
+                        komandasRez.uzvaras_papildlaika += 1;
+                        komandasRez.punkti += 3;
                     } else {
-                        rezultati.uzvaras_pamatlaika += 1;
-                        rezultati.punkti += 5;
+                        komandasRez.uzvaras_pamatlaika += 1;
+                        komandasRez.punkti += 5;
                     }
                 } else if (iesistie_varti < ielaistie_varti) {
                     if (bija_papildlaiks) {
-                        rezultati.zaudejumi_papildlaika += 1;
-                        rezultati.punkti += 2;
+                        komandasRez.zaudejumi_papildlaika += 1;
+                        komandasRez.punkti += 2;
                     } else {
-                        rezultati.zaudejumi_pamatlaika += 1;
-                        rezultati.punkti += 1;
+                        komandasRez.zaudejumi_pamatlaika += 1;
+                        komandasRez.punkti += 1;
                     }
                 }
                 
-                statistikaMap.put(komanda, rezultati);
+                statistikaMap.put(komanda, komandasRez);
             }
         }
         catch (SQLException sqlException)                                
         {                                                                  
             sqlException.printStackTrace();
         }
-        return statistikaMap;
+
+        List<KomandasStatistikasRezultats> statistikaList = new ArrayList<>(statistikaMap.values());
+        statistikaList.sort((a, b) -> Integer.compare(b.punkti, a.punkti));
+
+        return statistikaList;
     }
     
     public static void getRezultativakieSpeletaji(int topN) {
         String rezultativakieSpeletajiSQL = 
-        "select s.vards, s.uzvards, s.komanda, count(v.id) as varti, count(p.id) as piespeles  " +
+        "select s.vards, s.uzvards, s.komanda, count(distinct v.id) as varti, count(distinct p.id) as piespeles  " +
         "from Speletaji s " +
         "left join Varti v on v.komanda = s.komanda and v.speletajs_nr = s.numurs   " +
         "left join Piespeles p on p.komanda = s.komanda and p.speletajs_nr = s.numurs   " +
@@ -598,6 +622,7 @@ public class CreateDatabase
 
     public static void main(String args[])
     {
+        System.out.println("In CreateDatabase main()");
         initDatabase();
     } 
 }

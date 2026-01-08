@@ -29,7 +29,7 @@ class ReaderXML {
     /** Read XML from input stream, construct Document (i.e. XML node
      *  tree) in memory, and process nodes.
      */
-    private void readXML(File in) {
+    public void readXML(File in) {
         try {
             Document doc = db.parse(in);
 
@@ -57,7 +57,7 @@ class ReaderXML {
         return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
     }
 
-    private void updateDatabase() {
+    public void updateDatabase() {
         NodeList teamsList = root.getElementsByTagName("Komanda");
 
         // Dabūnam komandu nosaukumus, lai varētu pievienot spēli
@@ -215,8 +215,10 @@ class ReaderXML {
 		    int returnVal = chooser.showOpenDialog(null);
 		    if ( returnVal != JFileChooser.APPROVE_OPTION ) return;
             File[] fileArray = chooser.getSelectedFiles();
-            CreateDatabase dbCreator = new CreateDatabase();
-            dbCreator.initDatabase();
+            boolean empty_database = CreateDatabase.isDatabaseEmpty();
+            if (empty_database) {
+                CreateDatabase.initDatabase();
+            }
             for (File file : fileArray) {
                 System.out.println("Selected file: " + file.getAbsolutePath());
                 example.readXML(file);
@@ -226,22 +228,19 @@ class ReaderXML {
             }
 
             // Tad pameginam dabut kaut kadu statistiku
-            Map<String, KomandasStatistikasRezultati> statistikaMap = CreateDatabase.getKomanduStatistika();
-            List<Map.Entry<String, KomandasStatistikasRezultati>> sortedKomanduStatistika =
-                sortByPunkti(statistikaMap);
+            List<KomandasStatistikasRezultats> sortedKomanduStatistika = CreateDatabase.getKomanduStatistika();
+
             System.out.println("\nKomandu statistika:");
-            for (Map.Entry<String, KomandasStatistikasRezultati> entry : sortedKomanduStatistika) {
-                String komanda = entry.getKey();
-                KomandasStatistikasRezultati stats = entry.getValue();
+            for (KomandasStatistikasRezultats entry : sortedKomanduStatistika) {
                 System.out.printf("%-15s %2d punkti (%2d - %2d pamatl, %2d - %2d papildl)  Varti: %2d - %2d\n",
-                    komanda,
-                    stats.punkti,
-                    stats.uzvaras_pamatlaika,
-                    stats.zaudejumi_pamatlaika,
-                    stats.uzvaras_papildlaika,
-                    stats.zaudejumi_papildlaika,
-                    stats.iegutie_varti,
-                    stats.zaudetie_varti);
+                    entry.komanda,
+                    entry.punkti,
+                    entry.uzvaras_pamatlaika,
+                    entry.zaudejumi_pamatlaika,
+                    entry.uzvaras_papildlaika,
+                    entry.zaudejumi_papildlaika,
+                    entry.iegutie_varti,
+                    entry.zaudetie_varti);
             }            
 
             System.out.println("\nRezultatīvākie spēlētāji:");
@@ -250,19 +249,6 @@ class ReaderXML {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    // funkcija, lai sakārtotu komandas pēc punktiem
-    public static List<Map.Entry<String, KomandasStatistikasRezultati>>
-    sortByPunkti(Map<String, KomandasStatistikasRezultati> map) {
-
-        List<Map.Entry<String, KomandasStatistikasRezultati>> list =
-                new ArrayList<>(map.entrySet());
-
-        list.sort((e1, e2) ->
-                Integer.compare(e2.getValue().punkti, e1.getValue().punkti));
-
-        return list;
     }
 
     // The remaining methods just enable tree printing.

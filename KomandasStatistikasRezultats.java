@@ -1,6 +1,7 @@
 package futbols;
 
-public class KomandasStatistikasRezultati {
+public class KomandasStatistikasRezultats {
+    public String komanda;
     public int punkti;
     public int uzvaras_pamatlaika;
     public int zaudejumi_pamatlaika;
