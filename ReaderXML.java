@@ -244,7 +244,15 @@ class ReaderXML {
             }            
 
             System.out.println("\nRezultatīvākie spēlētāji:");
-            CreateDatabase.getRezultativakieSpeletaji(100);
+            List<RezultativakieSpeletajiRezultats> rezultativakieSpeletaji = CreateDatabase.getRezultativakieSpeletaji(100);
+            for (RezultativakieSpeletajiRezultats entry : rezultativakieSpeletaji) {
+                System.out.printf("%-12s %-12s %s\t - %d varti %d piespeles \n",
+                    entry.vards,
+                    entry.uzvards,
+                    entry.komanda,
+                    entry.varti,
+                    entry.piespeles);
+            }
 
         } catch (Exception e) {
             e.printStackTrace();

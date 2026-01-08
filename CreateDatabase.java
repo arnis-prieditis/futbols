@@ -587,7 +587,7 @@ public class CreateDatabase
         return statistikaList;
     }
     
-    public static void getRezultativakieSpeletaji(int topN) {
+    public static List<RezultativakieSpeletajiRezultats> getRezultativakieSpeletaji(int topN) {
         String rezultativakieSpeletajiSQL = 
         "select s.vards, s.uzvards, s.komanda, count(distinct v.id) as varti, count(distinct p.id) as piespeles  " +
         "from Speletaji s " +
@@ -597,6 +597,7 @@ public class CreateDatabase
         "order by varti desc, piespeles desc " +
         "limit ? ";
 
+        List<RezultativakieSpeletajiRezultats> rezultativakieSpeletaji = new ArrayList<>();
         try (
             Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
             PreparedStatement statement = connection.prepareStatement(rezultativakieSpeletajiSQL)
@@ -605,18 +606,20 @@ public class CreateDatabase
             statement.setInt(1, topN);
             ResultSet resultSet = statement.executeQuery();
             while (resultSet.next()) {
-                String vards = resultSet.getString("vards");
-                String uzvards = resultSet.getString("uzvards");
-                String komanda = resultSet.getString("komanda");
-                int varti = resultSet.getInt("varti");
-                int piespeles = resultSet.getInt("piespeles");
-                System.out.printf("%-12s %-12s %s\t - %d varti %d piespeles \n", vards, uzvards, komanda, varti, piespeles);
+                RezultativakieSpeletajiRezultats speletajaIeraksts = new RezultativakieSpeletajiRezultats();
+                speletajaIeraksts.vards = resultSet.getString("vards");
+                speletajaIeraksts.uzvards = resultSet.getString("uzvards");
+                speletajaIeraksts.komanda = resultSet.getString("komanda");
+                speletajaIeraksts.varti = resultSet.getInt("varti");
+                speletajaIeraksts.piespeles = resultSet.getInt("piespeles");
+                rezultativakieSpeletaji.add(speletajaIeraksts);
             }
         }
         catch (SQLException sqlException)
         {
             sqlException.printStackTrace();
         }
+        return rezultativakieSpeletaji;
     }
 
 
