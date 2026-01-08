@@ -155,6 +155,24 @@ public class CreateDatabase
         }  
     }
 
+    public static boolean deleteDatabase()
+    {
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL, "arnis", "arnis");
+            Statement statement = connection.createStatement()
+        )
+        {
+            statement.executeUpdate("DROP DATABASE IF EXISTS FUTBOLS");
+            System.out.println("Database deleted successfully.");
+        }
+        catch (SQLException sqlException)
+        {
+            sqlException.printStackTrace();
+            return false;
+        }
+        return true;
+    }
+
     public static void insertKomanda(String nosaukums)
     {
         String insertKomandaSQL = "INSERT INTO Komandas (nosaukums) VALUES (?)";
