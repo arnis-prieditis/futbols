@@ -79,6 +79,7 @@ public class FutbolsGUI {
         JButton btnDelDB = new JButton("Delete database");
         JButton btnRezSpel = new JButton("Rezultatīvākie spēlētāji");
         JButton btnKomStat = new JButton("Turnīra tabula");
+        JButton btnSpeletajuStat = new JButton("Spēlētāju statistika");
 
         // Placeholder buttons
         btnUploadXML.addActionListener(e -> {
@@ -116,12 +117,23 @@ public class FutbolsGUI {
             tablePanel.setModel(tableModel);
             layout.show(mainPanel, "TABLE");
         });
+        btnSpeletajuStat.addActionListener(e -> {
+            if (CreateDatabase.isDatabaseEmpty()) {
+                JOptionPane.showMessageDialog(panel, "Datubāze ir tukša. Augšupielādējiet spēļu failus.");
+                return;
+            }
+            var speletajuStatistika = CreateDatabase.getSpeletajuStatistika();
+            var tableModel = new SpeletajuStatistikaTableModel(speletajuStatistika);
+            tablePanel.setModel(tableModel);
+            layout.show(mainPanel, "TABLE");
+        });
 
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         panel.add(btnUploadXML);
         panel.add(btnDelDB);
         panel.add(btnRezSpel);
         panel.add(btnKomStat);
+        panel.add(btnSpeletajuStat);
 
         return panel;
     }

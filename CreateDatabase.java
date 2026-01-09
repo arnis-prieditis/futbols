@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.ArrayList;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.Optional;
 
 public class CreateDatabase 
 {
@@ -638,6 +639,130 @@ public class CreateDatabase
             sqlException.printStackTrace();
         }
         return rezultativakieSpeletaji;
+    }
+
+    public static List<SpeletajaStatistikasRezultats> getSpeletajuStatistika() {
+        // atgriez | spele_id | komanda | vards| uzvards | speletajs_nr | bija_pamatsastava | mainas_laiks | uzgaja | pedeja_soda_laiks | sodu_skaits |pedejie_varti|
+        String pieteiktieUnPamatsastavsSQL = 
+            "select  " +
+            "    piet.spele_id,  " +
+            "    piet.komanda,  " +
+            "    Speletaji.vards, " +
+            "    Speletaji.uzvards, " +
+            "    piet.speletajs_nr,  " +
+            "    not isnull(pam.id) as bija_pamatsastava,  " +
+            "    m.laiks as mainas_laiks,  " +
+            "    (m.speletajs_uziet = piet.speletajs_nr) as uzgaja, " +
+            "    max(Sodi.laiks) as pedeja_soda_laiks, " +
+            "    count(distinct Sodi.id) as sodu_skaits, " +
+            "    max(v.laiks) as pedejie_varti  " +
+            "from Pieteiktie_Speletaji piet  " +
+            "join Speletaji on Speletaji.komanda = piet.komanda and Speletaji.numurs = piet.speletajs_nr " +
+            "left join Pamatsastavs pam  " +
+            "    on pam.spele_id = piet.spele_id and pam.komanda = piet.komanda and pam.speletajs_nr = piet.speletajs_nr  " +
+            "left join Mainas m  " +
+            "    on m.spele_id = piet.spele_id and m.komanda = piet.komanda and (m.speletajs_uziet = piet.speletajs_nr or m.speletajs_noiet = piet.speletajs_nr) " +
+            "left join Sodi  " +
+            "    on Sodi.spele_id = piet.spele_id and Sodi.komanda = piet.komanda and Sodi.speletajs_nr = piet.speletajs_nr " +
+            "left join Varti v on v.spele_id = piet.spele_id " +
+            "group by piet.spele_id, piet.komanda, piet.speletajs_nr, bija_pamatsastava, mainas_laiks, uzgaja " +
+            "order by piet.komanda, piet.speletajs_nr";
+
+        List<SpeletajaStatistikasRezultats> speletajuStatistika = new ArrayList<>();
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(pieteiktieUnPamatsastavsSQL)
+        )
+        {
+            ResultSet resultSet = statement.executeQuery();
+            SpeletajaStatistikasRezultats speletajaIeraksts = new SpeletajaStatistikasRezultats();
+            speletajaIeraksts.komanda = null; // lai zinātu, ka šis ir tukšs ieraksts
+            while (resultSet.next()) {
+                // System.out.println("Jauna rinda");
+                // int spele_id = resultSet.getInt("spele_id");
+                String komanda = resultSet.getString("komanda");
+                String vards = resultSet.getString("vards");
+                String uzvards = resultSet.getString("uzvards");
+                int speletajs_nr = resultSet.getInt("speletajs_nr");
+                boolean bija_pamatsastava = resultSet.getBoolean("bija_pamatsastava");
+
+                // pārbauda vai šim spēlētājam jau ir ieraksts tabulā
+                Optional<SpeletajaStatistikasRezultats> esoss_ierakts = 
+                    speletajuStatistika.stream()
+                        .filter(e -> e.komanda.equals(komanda) && e.speletajs_nr == speletajs_nr)
+                        .findFirst();
+                boolean jauns_speletajs = !esoss_ierakts.isPresent();
+                if (jauns_speletajs) {
+                    // System.out.println("\nJauns spēlētājs: " + komanda + " " + speletajs_nr);
+                    // // saglabājam iepriekšējo ierakstu, ja tāds bija
+                    // if (speletajaIeraksts.komanda != null){
+                    //     speletajuStatistika.add(speletajaIeraksts);
+                    //     System.out.println("Iepriekšējais: " + speletajaIeraksts.komanda + " " + speletajaIeraksts.speletajs_nr + "\n");
+                    // }
+                    // tad izveidojam jaunu ierakstu jaunajam spēlētājam
+                    speletajaIeraksts = new SpeletajaStatistikasRezultats();
+                    speletajaIeraksts.komanda = komanda;
+                    speletajaIeraksts.vards = vards;
+                    speletajaIeraksts.uzvards = uzvards;
+                    speletajaIeraksts.speletajs_nr = speletajs_nr;
+                }
+                else {
+                    // jau ir ieraksts, turpinam to pildīt
+                    speletajaIeraksts = esoss_ierakts.get();
+                }
+
+                int pedejie_varti = resultSet.getInt("pedejie_varti");
+                int speles_laiks = (pedejie_varti > 3600) ? pedejie_varti : 3600;
+                int speletaja_speles_laiks = 0;
+                if (bija_pamatsastava) {
+                    speletaja_speles_laiks = speles_laiks;
+                }
+                boolean uzgaja = false;
+                Integer mainas_laiks = resultSet.getObject("mainas_laiks", Integer.class);
+                if (!resultSet.wasNull()) {
+                    uzgaja = resultSet.getBoolean("uzgaja");
+                    if (uzgaja) {
+                        speletaja_speles_laiks += (speles_laiks - mainas_laiks);
+                    }
+                    else {
+                        speletaja_speles_laiks -= (speles_laiks - mainas_laiks);
+                    }
+                }
+
+                int sodu_skaits = resultSet.getInt("sodu_skaits");
+                int pedeja_soda_laiks = -1;
+                int dzeltenas_kartites = 0;
+                int sarkanas_kartites = 0;
+                if (sodu_skaits >= 1) {
+                    dzeltenas_kartites += 1;
+                }
+                if (sodu_skaits >= 2) {
+                    // dabūta sarkanā, jābeidz spēli
+                    pedeja_soda_laiks = resultSet.getInt("pedeja_soda_laiks");
+                    speletaja_speles_laiks -= (speles_laiks - pedeja_soda_laiks);
+                    sarkanas_kartites += 1;
+                }
+
+                // aizpildam datus ar aprēķinātajām vērtībām
+                speletajaIeraksts.minutes_uz_laukuma += speletaja_speles_laiks / 60;
+                speletajaIeraksts.dzeltenas_kartites += dzeltenas_kartites;
+                speletajaIeraksts.sarkanas_kartites += sarkanas_kartites;
+                if (speletaja_speles_laiks > 0) {
+                    speletajaIeraksts.spelu_skaits += 1;
+                }
+                if (bija_pamatsastava) {
+                    speletajaIeraksts.spelu_skaits_pamatsastava += 1;
+                }
+                // ievietojam šo atjaunoto ierakstu esošā vietā
+                speletajuStatistika.removeIf(e -> e.komanda.equals(komanda) && e.speletajs_nr == speletajs_nr);
+                speletajuStatistika.add(speletajaIeraksts);
+            }
+        }
+        catch (SQLException sqlException)
+        {
+            sqlException.printStackTrace();
+        }
+        return speletajuStatistika;
     }
 
 
