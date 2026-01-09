@@ -11,7 +11,7 @@ import java.io.File;
 
 public class FutbolsGUI {
 
-    private static final String HOME = "HOME";
+    private static GenericTablePanel tablePanel;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(FutbolsGUI::createAndShowGUI);
@@ -30,12 +30,10 @@ public class FutbolsGUI {
         JPanel homePanel = createHomePanel(mainPanel, cardLayout);
 
         // Content panels
-        JPanel textPanel = createTextPanel(mainPanel, cardLayout, "This is some text content.");
-        JPanel tablePanel = createTablePanel(mainPanel, cardLayout);
+        tablePanel = new GenericTablePanel(() -> cardLayout.show(mainPanel, "HOME"));
 
         // Register panels
-        mainPanel.add(homePanel, HOME);
-        mainPanel.add(textPanel, "TEXT");
+        mainPanel.add(homePanel, "HOME");
         mainPanel.add(tablePanel, "TABLE");
 
         frame.add(mainPanel);
@@ -65,7 +63,6 @@ public class FutbolsGUI {
             for (File file : fileArray) {
                 System.out.println("Selected file: " + file.getAbsolutePath());
                 example.readXML(file);
-                // System.out.println("\nFinished parsing input.  Got the following elements:");
 
                 example.updateDatabase();
             }
@@ -74,28 +71,23 @@ public class FutbolsGUI {
         }
     }
 
-    // ------------------ HOME PANEL ------------------
 
     private static JPanel createHomePanel(JPanel mainPanel, CardLayout layout) {
         JPanel panel = new JPanel(new GridLayout(5, 1, 10, 10));
 
-        JButton btn1 = new JButton("Show Text");
-        JButton btn2 = new JButton("Show Table");
-        JButton btn3 = new JButton("Upload XML");
-        JButton btn4 = new JButton("Delete database");
-        JButton btn5 = new JButton("Button 5");
-
-        btn1.addActionListener(e -> layout.show(mainPanel, "TEXT"));
-        btn2.addActionListener(e -> layout.show(mainPanel, "TABLE"));
+        JButton btnUploadXML = new JButton("Upload XML");
+        JButton btnDelDB = new JButton("Delete database");
+        JButton btnRezSpel = new JButton("Rezultatīvākie spēlētāji");
+        JButton btnKomStat = new JButton("Turnīra tabula");
 
         // Placeholder buttons
-        btn3.addActionListener(e -> {
+        btnUploadXML.addActionListener(e -> {
             panel.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
             uploadXML();
             panel.setCursor(Cursor.getDefaultCursor());
             JOptionPane.showMessageDialog(panel, "Faili augšupielādēti un apstrādāti.");
         });
-        btn4.addActionListener(e -> {
+        btnDelDB.addActionListener(e -> {
             boolean success = CreateDatabase.deleteDatabase();
             if (success) {
                 JOptionPane.showMessageDialog(panel, "Datubāze izdzēsta veiksmīgi.");
@@ -104,55 +96,32 @@ public class FutbolsGUI {
             }
 
         });
-        btn5.addActionListener(e ->
-                JOptionPane.showMessageDialog(panel, "Attach your function here"));
+        btnRezSpel.addActionListener(e -> {
+            if (CreateDatabase.isDatabaseEmpty()) {
+                JOptionPane.showMessageDialog(panel, "Datubāze ir tukša. Augšupielādējiet spēļu failus.");
+                return;
+            }
+            var rezultativakieSpeletaji = CreateDatabase.getRezultativakieSpeletaji(100);
+            var tableModel = new RezSpelTableModel(rezultativakieSpeletaji);
+            tablePanel.setModel(tableModel);
+            layout.show(mainPanel, "TABLE");
+        });
+        btnKomStat.addActionListener(e -> {
+            if (CreateDatabase.isDatabaseEmpty()) {
+                JOptionPane.showMessageDialog(panel, "Datubāze ir tukša. Augšupielādējiet spēļu failus.");
+                return;
+            }
+            var komanduStatistika = CreateDatabase.getKomanduStatistika();
+            var tableModel = new KomanduStatistikaTableModel(komanduStatistika);
+            tablePanel.setModel(tableModel);
+            layout.show(mainPanel, "TABLE");
+        });
 
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panel.add(btn1);
-        panel.add(btn2);
-        panel.add(btn3);
-        panel.add(btn4);
-        panel.add(btn5);
-
-        return panel;
-    }
-
-    // ------------------ TEXT PANEL ------------------
-
-    private static JPanel createTextPanel(JPanel mainPanel, CardLayout layout, String text) {
-        JPanel panel = new JPanel(new BorderLayout());
-
-        JTextArea textArea = new JTextArea(text);
-        textArea.setEditable(false);
-
-        JButton backButton = new JButton("Back");
-        backButton.addActionListener(e -> layout.show(mainPanel, HOME));
-
-        panel.add(new JScrollPane(textArea), BorderLayout.CENTER);
-        panel.add(backButton, BorderLayout.SOUTH);
-
-        return panel;
-    }
-
-    // ------------------ TABLE PANEL ------------------
-
-    private static JPanel createTablePanel(JPanel mainPanel, CardLayout layout) {
-        JPanel panel = new JPanel(new BorderLayout());
-
-        String[] columns = {"ID", "Name", "Value"};
-        Object[][] data = {
-                {1, "Alpha", 100},
-                {2, "Beta", 200},
-                {3, "Gamma", 300}
-        };
-
-        JTable table = new JTable(new DefaultTableModel(data, columns));
-
-        JButton backButton = new JButton("Back");
-        backButton.addActionListener(e -> layout.show(mainPanel, HOME));
-
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
-        panel.add(backButton, BorderLayout.SOUTH);
+        panel.add(btnUploadXML);
+        panel.add(btnDelDB);
+        panel.add(btnRezSpel);
+        panel.add(btnKomStat);
 
         return panel;
     }

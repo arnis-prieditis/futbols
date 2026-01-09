@@ -1,0 +1,64 @@
+package futbols;
+
+import javax.swing.table.AbstractTableModel;
+import java.util.List;
+
+public class RezSpelTableModel extends AbstractTableModel {
+
+    private final String[] columns = {
+            "Vārds", "Uzvārds", "Komanda", "Vārti", "Piespēles"
+    };
+
+    private List<RezultativakieSpeletajiRezultats> data;
+
+    public RezSpelTableModel(List<RezultativakieSpeletajiRezultats> data) {
+        this.data = data;
+    }
+
+    @Override
+    public int getRowCount() {
+        return data.size();
+    }
+
+    @Override
+    public int getColumnCount() {
+        return columns.length;
+    }
+
+    @Override
+    public String getColumnName(int column) {
+        return columns[column];
+    }
+
+    @Override
+    public Object getValueAt(int row, int column) {
+        RezultativakieSpeletajiRezultats stats = data.get(row);
+
+        Object value;
+        switch (column) {
+            case 0:
+                value = stats.vards;
+                break;
+            case 1:
+                value = stats.uzvards;
+                break;
+            case 2:
+                value = stats.komanda;
+                break;
+            case 3:
+                value = stats.varti;
+                break;
+            case 4:
+                value = stats.piespeles;
+                break;
+            default:
+                value = null;
+        }
+        return value;
+    }
+
+    @Override
+    public boolean isCellEditable(int row, int column) {
+        return false;
+    }
+}
