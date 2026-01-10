@@ -7,7 +7,6 @@ import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.xml.parsers.*;
 import org.w3c.dom.*;
-import javax.xml.transform.*; // For transforming a DOM tree to an XML file.
 
 
 class ReaderXML {

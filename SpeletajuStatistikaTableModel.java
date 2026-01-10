@@ -6,7 +6,7 @@ import java.util.List;
 public class SpeletajuStatistikaTableModel extends AbstractTableModel {
 
     private final String[] columns = {
-            "Vards", "Uzvards", "Komanda", "Nr", "Spēles", "Spēles pamatsast.", "Minūtes uz laukuma", "Dzeltenās", "Sarkanās"
+            "Vards", "Uzvards", "Komanda", "Nr", "Spēles", "Spēles pamatsast.", "Minūtes uz laukuma", "Dzeltenās", "Sarkanās", "Vārti", "Piespēles"
     };
 
     private List<SpeletajaStatistikasRezultats> data;
@@ -62,6 +62,12 @@ public class SpeletajuStatistikaTableModel extends AbstractTableModel {
                 break;
             case 8:
                 value = stats.sarkanas_kartites;
+                break;
+            case 9:
+                value = stats.varti;
+                break;
+            case 10:
+                value = stats.piespeles;
                 break;
             default:
                 value = null;

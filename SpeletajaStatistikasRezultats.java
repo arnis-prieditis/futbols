@@ -10,4 +10,6 @@ public class SpeletajaStatistikasRezultats {
     public int minutes_uz_laukuma;
     public int dzeltenas_kartites;
     public int sarkanas_kartites;
+    public int varti;
+    public int piespeles;
 }

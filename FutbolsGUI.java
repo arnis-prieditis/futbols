@@ -1,9 +1,7 @@
 package futbols;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import javax.swing.plaf.FontUIResource;
 
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -73,7 +71,7 @@ public class FutbolsGUI {
 
 
     private static JPanel createHomePanel(JPanel mainPanel, CardLayout layout) {
-        JPanel panel = new JPanel(new GridLayout(5, 1, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(6, 1, 10, 10));
 
         JButton btnUploadXML = new JButton("Upload XML");
         JButton btnDelDB = new JButton("Delete database");

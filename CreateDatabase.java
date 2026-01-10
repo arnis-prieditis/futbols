@@ -693,13 +693,6 @@ public class CreateDatabase
                         .findFirst();
                 boolean jauns_speletajs = !esoss_ierakts.isPresent();
                 if (jauns_speletajs) {
-                    // System.out.println("\nJauns spēlētājs: " + komanda + " " + speletajs_nr);
-                    // // saglabājam iepriekšējo ierakstu, ja tāds bija
-                    // if (speletajaIeraksts.komanda != null){
-                    //     speletajuStatistika.add(speletajaIeraksts);
-                    //     System.out.println("Iepriekšējais: " + speletajaIeraksts.komanda + " " + speletajaIeraksts.speletajs_nr + "\n");
-                    // }
-                    // tad izveidojam jaunu ierakstu jaunajam spēlētājam
                     speletajaIeraksts = new SpeletajaStatistikasRezultats();
                     speletajaIeraksts.komanda = komanda;
                     speletajaIeraksts.vards = vards;
@@ -762,6 +755,13 @@ public class CreateDatabase
         {
             sqlException.printStackTrace();
         }
+
+        // pirms atgriežam rezultātu, vēl jāaizpilda spēlētāju vārti un piespēles
+        for (SpeletajaStatistikasRezultats speletajs : speletajuStatistika) {
+            speletajs.varti = speletajaVarti(speletajs.komanda, speletajs.speletajs_nr);
+            speletajs.piespeles = speletajaPiespeles(speletajs.komanda, speletajs.speletajs_nr);
+        }
+
         return speletajuStatistika;
     }
 
