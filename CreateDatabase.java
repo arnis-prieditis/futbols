@@ -643,7 +643,7 @@ public class CreateDatabase
 
     public static List<SpeletajaStatistikasRezultats> getSpeletajuStatistika() {
         // atgriez | spele_id | komanda | vards| uzvards | speletajs_nr | bija_pamatsastava | mainas_laiks | uzgaja | pedeja_soda_laiks | sodu_skaits |pedejie_varti|
-        String pieteiktieUnPamatsastavsSQL = 
+        String speletajaSpelesStatistikaSQL = 
             "select  " +
             "    piet.spele_id,  " +
             "    piet.komanda,  " +
@@ -666,12 +666,12 @@ public class CreateDatabase
             "    on Sodi.spele_id = piet.spele_id and Sodi.komanda = piet.komanda and Sodi.speletajs_nr = piet.speletajs_nr " +
             "left join Varti v on v.spele_id = piet.spele_id " +
             "group by piet.spele_id, piet.komanda, piet.speletajs_nr, bija_pamatsastava, mainas_laiks, uzgaja " +
-            "order by piet.komanda, piet.speletajs_nr";
+            "order by piet.komanda, piet.speletajs_nr, mainas_laiks";
 
         List<SpeletajaStatistikasRezultats> speletajuStatistika = new ArrayList<>();
         try (
             Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
-            PreparedStatement statement = connection.prepareStatement(pieteiktieUnPamatsastavsSQL)
+            PreparedStatement statement = connection.prepareStatement(speletajaSpelesStatistikaSQL)
         )
         {
             ResultSet resultSet = statement.executeQuery();
@@ -710,6 +710,9 @@ public class CreateDatabase
                 if (bija_pamatsastava) {
                     speletaja_speles_laiks = speles_laiks;
                 }
+                // sql vaicājumā rindas ir sakārtotas pēc mainas_laiks, tāpēc
+                // rezultāti būs korekti arī, ja vienā spēlē vienu spēlētāju
+                // vairākas reizes uzved/noņem no laukuma
                 boolean uzgaja = false;
                 Integer mainas_laiks = resultSet.getObject("mainas_laiks", Integer.class);
                 if (!resultSet.wasNull()) {
