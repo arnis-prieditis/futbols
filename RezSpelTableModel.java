@@ -6,7 +6,7 @@ import java.util.List;
 public class RezSpelTableModel extends AbstractTableModel {
 
     private final String[] columns = {
-            "Vārds", "Uzvārds", "Komanda", "Vārti", "Piespēles"
+            "Vieta", "Vārds", "Uzvārds", "Komanda", "Vārti", "Piespēles"
     };
 
     private List<RezultativakieSpeletajiRezultats> data;
@@ -37,18 +37,21 @@ public class RezSpelTableModel extends AbstractTableModel {
         Object value;
         switch (column) {
             case 0:
-                value = stats.vards;
+                value = row + 1;
                 break;
             case 1:
-                value = stats.uzvards;
+                value = stats.vards;
                 break;
             case 2:
-                value = stats.komanda;
+                value = stats.uzvards;
                 break;
             case 3:
-                value = stats.varti;
+                value = stats.komanda;
                 break;
             case 4:
+                value = stats.varti;
+                break;
+            case 5:
                 value = stats.piespeles;
                 break;
             default:
