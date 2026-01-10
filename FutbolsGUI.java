@@ -3,7 +3,6 @@ package futbols;
 import javax.swing.*;
 import java.awt.*;
 
-import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.File;
 
@@ -78,6 +77,7 @@ public class FutbolsGUI {
         JButton btnRezSpel = new JButton("Rezultatīvākie spēlētāji");
         JButton btnKomStat = new JButton("Turnīra tabula");
         JButton btnSpeletajuStat = new JButton("Spēlētāju statistika");
+        JButton btnVartsarguStat = new JButton("Vārtsargu statistika");
 
         // Placeholder buttons
         btnUploadXML.addActionListener(e -> {
@@ -125,6 +125,19 @@ public class FutbolsGUI {
             tablePanel.setModel(tableModel);
             layout.show(mainPanel, "TABLE");
         });
+        btnVartsarguStat.addActionListener(e -> {
+            if (CreateDatabase.isDatabaseEmpty()) {
+                JOptionPane.showMessageDialog(panel, "Datubāze ir tukša. Augšupielādējiet spēļu failus.");
+                return;
+            }
+            var vartsarguStat = CreateDatabase.getVartsarguStatistika();
+            var tableModel = new VartsarguStatistikaTableModel(vartsarguStat);
+            tablePanel.setModel(tableModel);
+            tablePanel.getTable().getColumnModel()
+                .getColumn(7)
+                .setCellRenderer(new OneDecimalRenderer()); // lai vid_ielaistie_varti būtu ar vienu cip aiz komata
+            layout.show(mainPanel, "TABLE");
+        });
 
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         panel.add(btnUploadXML);
@@ -132,6 +145,7 @@ public class FutbolsGUI {
         panel.add(btnRezSpel);
         panel.add(btnKomStat);
         panel.add(btnSpeletajuStat);
+        panel.add(btnVartsarguStat);
 
         return panel;
     }

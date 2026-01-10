@@ -676,7 +676,7 @@ public class CreateDatabase
         {
             ResultSet resultSet = statement.executeQuery();
             SpeletajaStatistikasRezultats speletajaIeraksts = new SpeletajaStatistikasRezultats();
-            speletajaIeraksts.komanda = null; // lai zinātu, ka šis ir tukšs ieraksts
+            speletajaIeraksts.komanda = null;
             while (resultSet.next()) {
                 // System.out.println("Jauna rinda");
                 // int spele_id = resultSet.getInt("spele_id");
@@ -766,6 +766,119 @@ public class CreateDatabase
         }
 
         return speletajuStatistika;
+    }
+
+    public static List<VartsargaStatistikasRezultats> getVartsarguStatistika() {
+        // atgriež ierkatu priekš katras speles, vartsarga, pretinieku vartiem
+        // pec tam pec mainas laika var noteikt, vai sis vartsargs ielaida vartus
+        // | spele_id | komanda      | vards    | uzvards  | speletajs_nr | bija_pamatsastava | mainas_laiks | uzgaja | pretinieku_vartu_laiks |
+        String vartsarguStatistikaSQL =
+            "select   " +
+            "    piet.spele_id,   " +
+            "    piet.komanda,   " +
+            "    Speletaji.vards,  " +
+            "    Speletaji.uzvards,  " +
+            "    piet.speletajs_nr,   " +
+            "    not isnull(pam.id) as bija_pamatsastava,   " +
+            "    ifnull(m.laiks, -1) as mainas_laiks,   " +
+            "    (m.speletajs_uziet = piet.speletajs_nr) as uzgaja,  " +
+            "    v.laiks as pretinieku_vartu_laiks " +
+            "from Pieteiktie_Speletaji piet   " +
+            "join Speletaji on Speletaji.komanda = piet.komanda and Speletaji.numurs = piet.speletajs_nr  " +
+            "left join Pamatsastavs pam   " +
+            "    on pam.spele_id = piet.spele_id and pam.komanda = piet.komanda and pam.speletajs_nr = piet.speletajs_nr   " +
+            "left join Mainas m   " +
+            "    on m.spele_id = piet.spele_id and m.komanda = piet.komanda and (m.speletajs_uziet = piet.speletajs_nr or m.speletajs_noiet = piet.speletajs_nr)  " +
+            "join Varti v on v.spele_id = piet.spele_id and v.komanda <> piet.komanda " +
+            "where Speletaji.loma = 'V' " +
+            "group by piet.spele_id, piet.komanda, piet.speletajs_nr, bija_pamatsastava, mainas_laiks, uzgaja, pretinieku_vartu_laiks  " +
+            "order by piet.komanda, piet.speletajs_nr, piet.spele_id, pretinieku_vartu_laiks ";
+        List<VartsargaStatistikasRezultats> vartsarguStatistika = new ArrayList<>();
+        try (
+            Connection connection = DriverManager.getConnection(DATABASE_URL + "FUTBOLS", "arnis", "arnis");
+            PreparedStatement statement = connection.prepareStatement(vartsarguStatistikaSQL)
+        )
+        {
+            ResultSet resultSet = statement.executeQuery();
+            VartsargaStatistikasRezultats vartsargaIeraksts = new VartsargaStatistikasRezultats();
+            vartsargaIeraksts.komanda = null;
+            while (resultSet.next()) {
+                String komanda = resultSet.getString("komanda");
+                String vards = resultSet.getString("vards");
+                String uzvards = resultSet.getString("uzvards");
+                int speletajs_nr = resultSet.getInt("speletajs_nr");
+                // pārbauda vai šim spēlētājam jau ir ieraksts tabulā
+                Optional<VartsargaStatistikasRezultats> esoss_ierakts = 
+                    vartsarguStatistika.stream()
+                        .filter(e -> e.komanda.equals(komanda) && e.speletajs_nr == speletajs_nr)
+                        .findFirst();
+                boolean jauns_speletajs = !esoss_ierakts.isPresent();
+                if (jauns_speletajs) {
+                    vartsargaIeraksts = new VartsargaStatistikasRezultats();
+                    vartsargaIeraksts.komanda = komanda;
+                    vartsargaIeraksts.vards = vards;
+                    vartsargaIeraksts.uzvards = uzvards;
+                    vartsargaIeraksts.speletajs_nr = speletajs_nr;
+                }
+                else {
+                    // jau ir ieraksts, turpinam to pildīt
+                    vartsargaIeraksts = esoss_ierakts.get();
+                }
+
+                boolean bija_pamatsastava = resultSet.getBoolean("bija_pamatsastava");
+                int mainas_laiks = resultSet.getInt("mainas_laiks");
+                if (mainas_laiks == -1) {
+                    // nav maiņas
+                    // vārti skaitās, ja bija pamatsastāvā, citādi vārtsargs nebija spēlē
+                    if (bija_pamatsastava) {
+                        vartsargaIeraksts.ielaistie_varti += 1;
+                    }
+                }
+                else {
+                    // ir maiņa
+                    int pretinieku_vartu_laiks = resultSet.getInt("pretinieku_vartu_laiks");
+                    boolean uzgaja = resultSet.getBoolean("uzgaja");
+                    if (bija_pamatsastava && !uzgaja) {
+                        if (mainas_laiks > pretinieku_vartu_laiks) {
+                            vartsargaIeraksts.ielaistie_varti += 1;
+                        }
+                    }
+                    else {
+                        if (uzgaja && mainas_laiks <= pretinieku_vartu_laiks) {
+                            vartsargaIeraksts.ielaistie_varti += 1;
+                        }
+                    }
+                }
+
+                // pievienojam atjaunoto ierakstu
+                vartsarguStatistika.removeIf(e -> e.komanda.equals(komanda) && e.speletajs_nr == speletajs_nr);
+                vartsarguStatistika.add(vartsargaIeraksts);
+            }
+
+        }
+        catch (SQLException sqlException)
+        {
+            sqlException.printStackTrace();
+        }
+
+        // vēl jāpievieno nospēlētās spēles un vidēji spēlē ielaistie vārti
+        List<SpeletajaStatistikasRezultats> speletajuStatistika = getSpeletajuStatistika();
+        for (SpeletajaStatistikasRezultats speletajs : speletajuStatistika) {
+            // atrodam šo vārtsargu vartsarguStatistika sarakstā
+            for (VartsargaStatistikasRezultats vartsargs : vartsarguStatistika) {
+                if (vartsargs.komanda.equals(speletajs.komanda) && vartsargs.speletajs_nr == speletajs.speletajs_nr) {
+                    vartsargs.spelu_skaits = speletajs.spelu_skaits;
+                    vartsargs.videji_ielaistie_varti = (vartsargs.spelu_skaits > 0) ? 
+                        (double)vartsargs.ielaistie_varti / vartsargs.spelu_skaits : 0.0;
+                    break;
+                }
+            }
+        }
+
+        // sort by vid_ielaistie_varti
+        vartsarguStatistika.sort((a, b) -> Double.compare(a.videji_ielaistie_varti, b.videji_ielaistie_varti));
+
+        return vartsarguStatistika;
     }
 
 
